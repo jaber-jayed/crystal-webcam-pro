@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Crystal WebCam - Wireless HD Webcam</title>
-    <!-- Fixed PeerJS CDN Link -->
+    <!-- Complete Working PeerJS CDN Link -->
     <script src="https://unpkg.com"></script>
     <style>
         * {
@@ -82,7 +82,7 @@
             border: 2px dashed #38bdf8;
             padding: 15px;
             border-radius: 10px;
-            font-size: 1.8rem;
+            font-size: 2rem;
             font-weight: bold;
             color: #38bdf8;
             letter-spacing: 4px;
@@ -140,7 +140,7 @@
         <h2>PC Receiver Mode</h2>
         <p style="color:#94a3b8; margin-top:5px;">Enter this 5-digit Code on your Phone:</p>
         <div id="pcCode" class="code-box">Generating...</div>
-        <div id="pcStatus" class="status">Waiting for phone connection...</div>
+        <div id="pcStatus" class="status">Connecting to server...</div>
         <video id="remoteVideo" autoplay playsinline></video>
         <div class="controls">
             <button onclick="toggleFullScreen()">⛶ Full Screen</button>
@@ -180,7 +180,7 @@
 
             if (typeof Peer === 'undefined') {
                 document.getElementById('pcCode').innerText = 'Error!';
-                document.getElementById('pcStatus').innerText = 'Internet connection required to load PeerJS.';
+                document.getElementById('pcStatus').innerText = 'PeerJS library failed to load. Check internet.';
                 return;
             }
 
@@ -192,7 +192,7 @@
 
             peer.on('open', () => {
                 document.getElementById('pcCode').innerText = shortId;
-                document.getElementById('pcStatus').innerText = 'Ready! Waiting for phone...';
+                document.getElementById('pcStatus').innerText = '✅ Ready! Waiting for phone connection...';
             });
 
             peer.on('call', (call) => {
@@ -240,7 +240,7 @@
                 document.getElementById('localVideo').srcObject = localStream;
                 document.getElementById('phoneStatus').innerText = '✅ Camera ready! Enter PC code & Connect.';
             } catch (err) {
-                document.getElementById('phoneStatus').innerText = '⚠️ Camera Error (HTTPS link required on mobile): ' + err.message;
+                document.getElementById('phoneStatus').innerText = '⚠️ Camera Error (HTTPS required on mobile): ' + err.message;
             }
         }
 
@@ -251,7 +251,7 @@
                 return;
             }
             if (!localStream) {
-                alert('Camera is not active! Please allow camera permission over HTTPS.');
+                alert('Camera is not active! Open this link via HTTPS.');
                 return;
             }
             const targetPeerId = 'crystal-cam-' + code;
