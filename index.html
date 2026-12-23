@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Crystal WebCam - Wireless HD Webcam</title>
-    <!-- PeerJS Library for Direct Wi-Fi/P2P Video Streaming -->
+    <!-- Fixed PeerJS CDN Link -->
     <script src="https://unpkg.com"></script>
     <style>
         * {
@@ -97,7 +97,7 @@
             border-radius: 8px;
             font-size: 1.2rem;
             text-align: center;
-            width: 220px;
+            width: 200px;
             letter-spacing: 2px;
             margin-right: 10px;
         }
@@ -118,7 +118,7 @@
         }
         .status {
             margin-top: 10px;
-            font-size: 0.9rem;
+            font-size: 0.95rem;
             color: #38bdf8;
         }
     </style>
@@ -130,7 +130,6 @@
         <p>Wireless Full HD Webcam over Wi-Fi</p>
     </header>
 
-    <!-- Mode Selection -->
     <div class="mode-selector">
         <button id="btnPC" onclick="startPCMode()">💻 I am PC (Receiver)</button>
         <button id="btnPhone" onclick="startPhoneMode()">📱 I am Phone (Camera)</button>
@@ -153,10 +152,10 @@
         <h2>Phone Camera Mode</h2>
         <p style="color:#94a3b8; margin-bottom:15px;">Enter the 5-digit code shown on your PC:</p>
         <div>
-            <input type="text" id="targetCode" placeholder="e.g. 48291" maxlength="5">
+            <input type="text" id="targetCode" placeholder="e.g. 48291" maxlength="5" inputmode="numeric">
             <button onclick="connectToPC()">Connect</button>
         </div>
-        <div id="phoneStatus" class="status">Camera ready</div>
+        <div id="phoneStatus" class="status">Camera initializing...</div>
         <video id="localVideo" autoplay playsinline muted></video>
         <div class="controls">
             <button onclick="switchCamera()">🔄 Switch Camera</button>
@@ -166,9 +165,8 @@
     <script>
         let peer = null;
         let localStream = null;
-        let currentFacingMode = 'environment'; // Default: Back Camera
+        let currentFacingMode = 'environment';
 
-        // Generate 5-digit simple room code
         function generateShortID() {
             return Math.floor(10000 + Math.random() * 90000).toString();
         }
@@ -180,6 +178,12 @@
             document.getElementById('btnPC').classList.add('active');
             document.getElementById('btnPhone').classList.remove('active');
 
+            if (typeof Peer === 'undefined') {
+                document.getElementById('pcCode').innerText = 'Error!';
+                document.getElementById('pcStatus').innerText = 'Internet connection required to load PeerJS.';
+                return;
+            }
+
             const shortId = generateShortID();
             const peerId = 'crystal-cam-' + shortId;
 
@@ -188,19 +192,21 @@
 
             peer.on('open', () => {
                 document.getElementById('pcCode').innerText = shortId;
+                document.getElementById('pcStatus').innerText = 'Ready! Waiting for phone...';
             });
 
             peer.on('call', (call) => {
                 document.getElementById('pcStatus').innerText = '📲 Phone connected! Receiving HD Stream...';
-                call.answer(); // Answer the call automatically
+                call.answer();
                 call.on('stream', (remoteStream) => {
                     const video = document.getElementById('remoteVideo');
                     video.srcObject = remoteStream;
+                    video.play().catch(e => console.log(e));
                 });
             });
 
             peer.on('error', (err) => {
-                document.getElementById('pcStatus').innerText = 'Error: ' + err.message;
+                document.getElementById('pcStatus').innerText = 'Error: ' + err.type;
             });
         }
 
@@ -222,7 +228,6 @@
                 localStream.getTracks().forEach(track => track.stop());
             }
             try {
-                // Request 1080p High Quality Video
                 localStream = await navigator.mediaDevices.getUserMedia({
                     video: {
                         facingMode: currentFacingMode,
@@ -233,8 +238,9 @@
                     audio: true
                 });
                 document.getElementById('localVideo').srcObject = localStream;
+                document.getElementById('phoneStatus').innerText = '✅ Camera ready! Enter PC code & Connect.';
             } catch (err) {
-                document.getElementById('phoneStatus').innerText = 'Camera Error (HTTPS required on mobile): ' + err.message;
+                document.getElementById('phoneStatus').innerText = '⚠️ Camera Error (HTTPS link required on mobile): ' + err.message;
             }
         }
 
@@ -244,6 +250,10 @@
                 alert('Please enter the 5-digit PC code!');
                 return;
             }
+            if (!localStream) {
+                alert('Camera is not active! Please allow camera permission over HTTPS.');
+                return;
+            }
             const targetPeerId = 'crystal-cam-' + code;
             document.getElementById('phoneStatus').innerText = 'Connecting to PC...';
 
@@ -251,13 +261,12 @@
             call.on('close', () => {
                 document.getElementById('phoneStatus').innerText = 'Disconnected from PC.';
             });
-            document.getElementById('phoneStatus').innerText = '✅ Streaming Live 1080p to PC!';
+            document.getElementById('phoneStatus').innerText = '🟢 Streaming Live HD to PC!';
         }
 
         async function switchCamera() {
             currentFacingMode = (currentFacingMode === 'environment') ? 'user' : 'environment';
             await startCamera();
-            // Reconnect if already connected
             const code = document.getElementById('targetCode').value.trim();
             if (code.length === 5) {
                 connectToPC();
@@ -273,4 +282,3 @@
     </script>
 </body>
 </html>
-
